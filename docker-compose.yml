@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+    api:
+        build: ./apps/api
+        ports:
+            - "3000:3000"
+        env_file: .env
+        depends_on:
+            - postgres
+
+    postgres:
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_PASSWORD: postgres
+        ports:
+            - "5432:5432"
+
+    pgadmin:
+        image: dpage/pgadmin4:latest # Official pgAdmin4 Docker image with latest features
+        restart: unless-stopped # Keep admin interface available but allow manual stops
+        environment:
+            # Default login credentials for pgAdmin web interface
+            # These credentials are used to access the pgAdmin dashboard
+            # WARNING: Change these credentials in production environments for security
+            PGADMIN_DEFAULT_EMAIL: admin@admin.com # Login email for web interface authentication
+            PGADMIN_DEFAULT_PASSWORD: admin # Login password (insecure default - change in production)
+
+            # Optional: Disable enhanced cookie protection for development
+            PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
+        ports:
+            # Expose pgAdmin web interface on port 5050
+            # Access via http://localhost:5050 in web browser
+            # Maps container port 80 (nginx) to host port 5050
+            - "5050:80"
+        depends_on:
+            # Ensure PostgreSQL service is ready before starting pgAdmin
+            # pgAdmin needs database connection to be functional
+            - postgres
+        volumes:
+            # Persist pgAdmin configuration, user preferences, and connection data
+            # Saves server connections, query history, and dashboard customizations
+            # Prevents loss of configuration when container is restarted
+            # Maps local ./data/pgadmin directory to pgAdmin's data directory
+            - ./data/pgadmin:/var/lib/pgadmin
