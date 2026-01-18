@@ -1,13 +1,43 @@
 version: "3.8"
 
 services:
+    localstack:
+        image: localstack/localstack
+        ports:
+            - "4566:4566"
+        environment:
+            - SERVICES=sqs
+        volumes:
+            - ./infra/localstack:/etc/localstack/init/ready.d
+
     api:
         build: ./apps/api
         ports:
             - "3000:3000"
-        env_file: .env
+        environment:
+            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
+            - JWT_SECRET=dev-secret
+            - SQS_ENDPOINT=http://localstack:4566
+            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
+            - AWS_REGION=us-east-1
+            - AWS_ACCESS_KEY_ID=test
+            - AWS_SECRET_ACCESS_KEY=test
         depends_on:
             - postgres
+            - localstack
+
+    worker:
+        build: ./apps/worker
+        environment:
+            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
+            - SQS_ENDPOINT=http://localstack:4566
+            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
+            - AWS_REGION=us-east-1
+            - AWS_ACCESS_KEY_ID=test
+            - AWS_SECRET_ACCESS_KEY=test
+        depends_on:
+            - postgres
+            - localstack
 
     postgres:
         image: postgres:16-alpine
@@ -17,29 +47,15 @@ services:
             - "5432:5432"
 
     pgadmin:
-        image: dpage/pgadmin4:latest # Official pgAdmin4 Docker image with latest features
-        restart: unless-stopped # Keep admin interface available but allow manual stops
+        image: dpage/pgadmin4:latest
+        restart: unless-stopped
         environment:
-            # Default login credentials for pgAdmin web interface
-            # These credentials are used to access the pgAdmin dashboard
-            # WARNING: Change these credentials in production environments for security
-            PGADMIN_DEFAULT_EMAIL: admin@admin.com # Login email for web interface authentication
-            PGADMIN_DEFAULT_PASSWORD: admin # Login password (insecure default - change in production)
-
-            # Optional: Disable enhanced cookie protection for development
+            PGADMIN_DEFAULT_EMAIL: admin@admin.com
+            PGADMIN_DEFAULT_PASSWORD: admin
             PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
         ports:
-            # Expose pgAdmin web interface on port 5050
-            # Access via http://localhost:5050 in web browser
-            # Maps container port 80 (nginx) to host port 5050
             - "5050:80"
         depends_on:
-            # Ensure PostgreSQL service is ready before starting pgAdmin
-            # pgAdmin needs database connection to be functional
             - postgres
         volumes:
-            # Persist pgAdmin configuration, user preferences, and connection data
-            # Saves server connections, query history, and dashboard customizations
-            # Prevents loss of configuration when container is restarted
-            # Maps local ./data/pgadmin directory to pgAdmin's data directory
             - ./data/pgadmin:/var/lib/pgadmin

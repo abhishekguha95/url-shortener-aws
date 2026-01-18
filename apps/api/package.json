@@ -10,6 +10,7 @@
 		"prisma:migrate:dev": "prisma migrate dev --name dev"
 	},
 	"dependencies": {
+		"@aws-sdk/client-sqs": "^3.969.0",
 		"@prisma/client": "^5.7.0",
 		"bcrypt": "^5.1.0",
 		"express": "^4.18.2",

@@ -1,9 +1,12 @@
-FROM node:18-alpine AS builder
-WORKDIR /app
-COPY . .
-RUN npm install && npm run build
-
 FROM node:18-alpine
+
 WORKDIR /app
-COPY --from=builder /app/dist .
-CMD ["node", "server.js"]
+
+COPY package.json .
+RUN npm install
+
+COPY . .
+RUN npx prisma generate
+RUN npm run build
+
+CMD ["node", "dist/index.js"]
