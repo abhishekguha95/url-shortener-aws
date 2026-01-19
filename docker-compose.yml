@@ -1,61 +1,68 @@
+# Docker Compose version 3.8
 version: "3.8"
 
 services:
+    # LocalStack provides a mock AWS environment for local development
     localstack:
         image: localstack/localstack
         ports:
-            - "4566:4566"
+            - "4566:4566" # Unified port for all AWS services
         environment:
-            - SERVICES=sqs
+            - SERVICES=sqs # Only enable SQS service to save resources
         volumes:
-            - ./infra/localstack:/etc/localstack/init/ready.d
+            - ./infra/localstack:/etc/localstack/init/ready.d # Scripts for initializing queues
 
-    api:
-        build: ./apps/api
-        ports:
-            - "3000:3000"
-        environment:
-            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
-            - JWT_SECRET=dev-secret
-            - SQS_ENDPOINT=http://localstack:4566
-            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
-            - AWS_REGION=us-east-1
-            - AWS_ACCESS_KEY_ID=test
-            - AWS_SECRET_ACCESS_KEY=test
-        depends_on:
-            - postgres
-            - localstack
-
-    worker:
-        build: ./apps/worker
-        environment:
-            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
-            - SQS_ENDPOINT=http://localstack:4566
-            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
-            - AWS_REGION=us-east-1
-            - AWS_ACCESS_KEY_ID=test
-            - AWS_SECRET_ACCESS_KEY=test
-        depends_on:
-            - postgres
-            - localstack
-
+    # PostgreSQL database service
     postgres:
         image: postgres:16-alpine
         environment:
-            POSTGRES_PASSWORD: postgres
+            POSTGRES_PASSWORD: postgres # Default development password
         ports:
-            - "5432:5432"
+            - "5432:5432" # Standard PostgreSQL port
 
+    # pgAdmin 4 for graphical database management
     pgadmin:
         image: dpage/pgadmin4:latest
         restart: unless-stopped
         environment:
-            PGADMIN_DEFAULT_EMAIL: admin@admin.com
-            PGADMIN_DEFAULT_PASSWORD: admin
-            PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
+            PGADMIN_DEFAULT_EMAIL: admin@admin.com # Login email
+            PGADMIN_DEFAULT_PASSWORD: admin        # Login password
+            PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False" # Required for some local setups
         ports:
-            - "5050:80"
+            - "5050:80" # Access via http://localhost:5050
         depends_on:
-            - postgres
+            - postgres # Ensure database is up before management tool
         volumes:
-            - ./data/pgadmin:/var/lib/pgadmin
+            - ./data/pgadmin:/var/lib/pgadmin # Persist pgAdmin configurations
+
+    # Main API service
+    api:
+        build: ./apps/api
+        ports:
+            - "3000:3000" # Main application port
+        environment:
+            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
+            - JWT_SECRET=dev-secret
+            - SQS_ENDPOINT=http://localstack:4566 # Direct API to LocalStack
+            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
+            - AWS_REGION=us-east-1
+            - AWS_ACCESS_KEY_ID=test
+            - AWS_SECRET_ACCESS_KEY=test
+        depends_on:
+            - postgres   # Requires database for URL storage
+            - localstack # Requires SQS for pushing analytics events
+
+    # Background worker for processing analytics events asynchronously
+    worker:
+        build: ./apps/worker
+        environment:
+            - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/postgres
+            - SQS_ENDPOINT=http://localstack:4566 # Direct worker to LocalStack
+            - QUEUE_URL=http://localstack:4566/000000000000/analytics-queue
+            - AWS_REGION=us-east-1
+            - AWS_ACCESS_KEY_ID=test
+            - AWS_SECRET_ACCESS_KEY=test
+        depends_on:
+            - postgres   # Requires database to persist analytics
+            - localstack # Requires SQS to poll for events
+

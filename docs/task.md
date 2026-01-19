@@ -1,0 +1,23 @@
+# Tasks
+
+- [x] Analyze codebase to confirm current progress <!-- id: 0 -->
+- [x] Complete Step 2: Real Auth & URL Logic <!-- id: 1 -->
+    - [x] Implement Auth (Register/Login) with Prisma & JWT
+    - [x] Implement URL Create & List
+    - [x] Implement Real Redirect (DB lookup)
+- [x] Implement Step 3: Async Analytics <!-- id: 2 -->
+    - [x] Add AWS SDK dependencies
+    - [x] Setup SQS client (Localstack compatible)
+    - [x] Implement Worker logic (Consumer)
+    - [x] Update Redirect route to produce events
+- [x] Dockerize Everything (Phase 2) <!-- id: 3 -->
+    - [x] API Dockerfile
+    - [x] Worker Dockerfile
+    - [x] docker-compose.yml updates (Add Localstack)
+- [x] Verification & Documentation <!-- id: 4 -->
+- [x] Deployment Prep <!-- id: 5 -->
+    - [x] Code Fix: SQS Endpoint for Prod
+    - [x] Create Deployment Learning Guide
+    - [x] Expand Guide with Advanced Levels (LB, ECS, IaC, Observability)
+- [x] Local Development Documentation <!-- id: 6 -->
+    - [x] Create `development_guide.md` covering Debugging & Docker upgrades
