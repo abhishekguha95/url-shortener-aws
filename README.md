@@ -1,6 +1,6 @@
 # URL Shortener with Async Analytics
 
-A production-grade URL shortener built to learn AWS deployment, featuring JWT authentication, asynchronous analytics processing with SQS, and a fully containerized architecture.
+A URL shortener built to learn AWS deployment, featuring JWT authentication, asynchronous analytics processing with SQS, and a fully containerized architecture.
 
 ## 🚀 Quick Start
 
